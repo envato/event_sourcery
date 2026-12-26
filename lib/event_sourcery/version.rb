@@ -2,5 +2,5 @@
 
 module EventSourcery
   # The version of the EventSourcery gem
-  VERSION = '1.0.4'
+  VERSION = '1.0.5'
 end

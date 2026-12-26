@@ -7,7 +7,12 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Support Ruby 4.1: including `Memory::Projector` no longer prints a deprecation warning, and no longer relies on aliasing behaviour that Ruby 4.3 removes ([#254]).
+
 [Unreleased]: https://github.com/envato/event_sourcery/compare/v1.0.4...HEAD
+[#254]: https://github.com/envato/event_sourcery/pull/254
 
 ## [1.0.4] - 2026-01-17
 

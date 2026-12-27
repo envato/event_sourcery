@@ -3,7 +3,7 @@
 module EventSourcery
   #
   # EventSourcery::AggregateRoot provides a foundation for writing your own aggregate root classes.
-  # You can use it by including it in your classes, as show in the example code.
+  # You can use it by including it in your classes, as shown in the example code.
   #
   # Excerpt from {https://github.com/envato/event_sourcery/blob/HEAD/README.md#aggregates-and-command-handling EventSourcery Core Concepts}
   # on Aggregates follows:
@@ -22,7 +22,7 @@ module EventSourcery
   # A typical EventSourcery application will have one or more aggregate roots with multiple commands.
   #
   # The following partial example is taken from the EventSourceryTodoApp.
-  # Refer a more complete example
+  # Refer to a more complete example
   # {https://github.com/envato/event_sourcery_todo_app/blob/HEAD/app/aggregates/todo.rb here}.
   #
   # @example

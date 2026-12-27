@@ -10,7 +10,7 @@ module EventSourcery
     # What's specified here can be overridden when instantiating an aggregate
     # instance. {AggregateRoot#initialize}
     #
-    # If no custom Proc is set, by default behaviour is to raise {AggregateRoot::UnknownEventError}
+    # If no custom Proc is set, by default the behaviour is to raise {AggregateRoot::UnknownEventError}
     #
     # @return Proc
     attr_accessor :on_unknown_event
@@ -24,7 +24,7 @@ module EventSourcery
 
     # A Proc to be executed on an event processor critical error.
     # App defined behaviour can be provided. This will be called
-    # if an exception causes an a event processor to die.
+    # if an exception causes an event processor to die.
     # i.e. report to an error reporting service like Rollbar.
     #
     # @return Proc

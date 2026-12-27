@@ -26,7 +26,7 @@ module EventSourcery
       module ProcessHandler
         # Handler that processes the given event.
         #
-        # @raise [EventProcessingError] error raised due to processing isssues
+        # @raise [EventProcessingError] error raised due to processing issues
         #
         # @param event [Event] the event to process
         def process(event)

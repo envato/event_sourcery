@@ -10,8 +10,10 @@ Gem::Specification.new do |spec|
   spec.authors     = ['Envato']
   spec.email       = ['rubygems@envato.com']
 
-  spec.summary       = 'Event Sourcing Library'
-  spec.description   = ''
+  spec.summary       = 'A framework for building event-sourced, CQRS applications'
+  spec.description   = 'EventSourcery provides aggregates, events, an event store interface and event ' \
+                       'stream processors (projectors and reactors) for building event-sourced, CQRS ' \
+                       'applications in Ruby. Use it with event_sourcery-postgres for a persistent event store.'
   spec.homepage      = "https://github.com/envato/#{spec.name}"
   spec.license       = 'MIT'
   spec.metadata      = {

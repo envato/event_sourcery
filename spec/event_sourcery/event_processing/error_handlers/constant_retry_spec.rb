@@ -57,7 +57,7 @@ RSpec.describe EventSourcery::EventProcessing::ErrorHandlers::ConstantRetry do
         expect(logger)
           .to have_received(:error)
           .thrice
-          .with("Processor #{processor_name} died with OriginalError.\nback\ntrace")
+          .with("Processor #{processor_name} failed with OriginalError.\nback\ntrace")
       end
 
       it 'calls on_event_processor_error with error and processor name' do

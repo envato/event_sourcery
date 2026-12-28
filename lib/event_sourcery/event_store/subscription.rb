@@ -2,19 +2,24 @@
 
 module EventSourcery
   module EventStore
-    # This allows Event Stream Processors (ESPs) to subscribe to an event store, and be notified when new events are
-    # added.
+    # Polls an event store and passes each batch of new events to a block, until
+    # a shutdown is requested. Event stream processors use it to follow the
+    # event stream.
     class Subscription
       #
-      # @param event_store Event store to source events from
-      # @param poll_waiter Poll waiter instance used (such as {EventStore::PollWaiter}) for polling the event store
+      # @param event_store [#get_next_from] Event store to read events from
+      # @param poll_waiter [#poll] Polls the event store, such as
+      #   {EventStore::PollWaiter}
       # @param from_event_id [Integer] Start reading events from this event ID
-      # @param event_types [Array] Optional. If specified, only subscribe to given event types.
-      # @param on_new_events [Proc] Code block to be executed when new events are received
+      # @param event_types [Array<String>] Optional. If specified, only
+      #   subscribe to given event types.
+      # @param on_new_events [Proc] Called with each batch of new events
       # @param subscription_master A subscription master instance (such as
       #   {EventStore::SignalHandlingSubscriptionMaster}) which orchestrates a
       #   graceful shutdown of the subscription, if one is requested.
-      # @param events_table_name [Symbol] Optional. Defaults to `:events`
+      # @param events_table_name [Symbol] Unused.
+      # @param batch_size [Integer] Optional. The most events to read at a time.
+      #   Defaults to {Config#subscription_batch_size}.
       def initialize(event_store:,
                      poll_waiter:,
                      from_event_id:,
@@ -33,8 +38,8 @@ module EventSourcery
         @batch_size = batch_size
       end
 
-      # Start listening for new events. This method will continue to listen for new events until a shutdown is requested
-      # through the subscription_master provided.
+      # Listens for new events until the subscription master requests a
+      # shutdown.
       #
       # @see EventStore::SignalHandlingSubscriptionMaster
       def start

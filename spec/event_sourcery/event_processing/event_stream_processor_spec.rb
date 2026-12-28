@@ -287,7 +287,7 @@ RSpec.describe EventSourcery::EventProcessing::EventStreamProcessor do
         expect { event_processor }
           .to raise_error(
             EventSourcery::MultipleCatchAllHandlersDefined,
-            'Attemping to define multiple catch all event handlers.'
+            'Attempting to define multiple catch-all event handlers.'
           )
       end
     end

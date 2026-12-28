@@ -2,37 +2,40 @@
 
 [![Build Status](https://github.com/envato/event_sourcery/actions/workflows/test.yml/badge.svg)](https://github.com/envato/event_sourcery/actions/workflows/test.yml)
 
-A framework for building event sourced, CQRS applications.
+A framework for building event-sourced, CQRS applications.
 
 ## Development Status
 
-[![Build Status](https://github.com/envato/event_sourcery/actions/workflows/test.yml/badge.svg)](https://github.com/envato/event_sourcery/actions/workflows/test.yml)
-
-Event Sourcery is in production use at [Envato](http://envato.com).
+EventSourcery is in production use at [Envato](https://envato.com).
 
 ## Goals
 
-The goal of EventSourcery is to make it easier to build event sourced, CQRS applications.
+The goal of EventSourcery is to make it easier to build event-sourced, CQRS applications.
 
-The hope is that by using EventSourcery you can focus on modeling your domain with aggregates, commands, and events; and not worry about stitching together application plumbing.
+The hope is that by using EventSourcery you can focus on modeling your domain with aggregates, commands, and events, and not worry about stitching together application plumbing.
 
 ## Related Repositories
 
 - EventSourcery's Postgres-based event store implementation: [event_sourcery-postgres](https://github.com/envato/event_sourcery-postgres).
 - Example EventSourcery application: [event_sourcery_todo_app](https://github.com/envato/event_sourcery_todo_app).
-- An opinionated CLI tool for building event sourced Ruby services with EventSourcery: [event_sourcery_generators](https://github.com/envato/event_sourcery_generators).
+- An opinionated CLI tool for building event-sourced Ruby services with EventSourcery: [event_sourcery_generators](https://github.com/envato/event_sourcery_generators).
 
 ## Getting Started
 
-The [example EventSourcery application](https://github.com/envato/event_sourcery_todo_app) is intended to illustrate concepts in EventSourcery, how they relate to each other, and how to use them in practice. If you'd like a succinct look at the library in practice take a look at that.
+The [example EventSourcery application](https://github.com/envato/event_sourcery_todo_app) is intended to illustrate concepts in EventSourcery, how they relate to each other, and how to use them in practice. If you'd like a succinct look at the library in practice, take a look at that.
 
-Otherwise you will generally need to add both event_sourcery and [event_sourcery-postgres](https://github.com/envato/event_sourcery-postgres) to your application.
+To use EventSourcery in your application, add both event_sourcery and [event_sourcery-postgres](https://github.com/envato/event_sourcery-postgres) to your Gemfile:
 
-If Event Sourcing or CQRS is a new concept to you, we highly recommend you watch [An In-Depth Look at Event Sourcing With CQRS](https://www.youtube.com/watch?v=EqpalkqJD8M&t=2680s). It explores some of the theory behind both Event Sourcing & CQRS and will help you better understand the building blocks of the Event Sourcery framework.
+```ruby
+gem 'event_sourcery'
+gem 'event_sourcery-postgres'
+```
+
+If Event Sourcing or CQRS is a new concept to you, we highly recommend you watch [An In-Depth Look at Event Sourcing With CQRS](https://www.youtube.com/watch?v=EqpalkqJD8M&t=2680s). It explores some of the theory behind both Event Sourcing & CQRS and will help you better understand the building blocks of the EventSourcery framework.
 
 ## Configuration
 
-There are several ways to configure EventSourcery to your liking. The following presents some examples:
+Configure EventSourcery with `EventSourcery.configure`. The following example shows the most common settings:
 
 ```ruby
 EventSourcery.configure do |config|
@@ -44,14 +47,19 @@ EventSourcery.configure do |config|
   # Enable EventSourcery logging.
   config.logger = Logger.new('logs/my_event_sourcery_app.log')
 
-  # Customize how event body attributes are serialized
+  # Customize how event body attributes are serialized.
   config.event_body_serializer
     .add(BigDecimal) { |decimal| decimal.to_s('F') }
 
-  # Config how your want to handle event processing errors
+  # Choose how event stream processors handle errors.
   config.error_handler_class = EventSourcery::EventProcessing::ErrorHandlers::ExponentialBackoffRetry
+
+  # Change how many events a subscription reads from the event store at a time.
+  config.subscription_batch_size = 500
 end
 ```
+
+See [`EventSourcery::Config`](lib/event_sourcery/config.rb) for every setting and its default.
 
 ## Development
 
@@ -61,12 +69,14 @@ end
 
 ### Running the Test Suite
 
-Run the `setup` script, inside the project directory to install the gem dependencies and create the test database (if it is not already created).
+Run the `setup` script inside the project directory to install the gem dependencies:
+
 ```bash
 ./bin/setup
 ```
 
-Then you can run the test suite with rspec:
+Then run the test suite with RSpec:
+
 ```bash
 bundle exec rspec
 ```
@@ -78,8 +88,7 @@ To release a new version:
 1. Update the version number in `lib/event_sourcery/version.rb`
 2. Add the new version with release notes to CHANGELOG.md
 3. Get these changes onto main via the normal PR process
-4. Run `bundle exec rake release`, this will create a git tag for the
-   version, push tags up to GitHub, and package the code in a `.gem` file.
+4. Run `bundle exec rake release`. This creates a git tag for the version, pushes it to GitHub, builds the `.gem` file and pushes it to rubygems.org.
 
 ## Core Concepts
 
@@ -93,7 +102,7 @@ Not sure what Event Sourcing (ES), Command Query Responsibility Segregation (CQR
 
 ### Tour of an EventSourcery Web Application
 
-Below is a high level view of a CQRS, event-sourced web application built using EventSourcery. The components marked with `*` can be created using building blocks provided by EventSourcery. Keep on reading and we'll describe each of the concepts illustrated.
+Below is a high-level view of a CQRS, event-sourced web application built using EventSourcery. The components marked with `*` can be created using building blocks provided by EventSourcery. Keep on reading and we'll describe each of the concepts illustrated.
 
 ```
    ┌─────────────┐                        ┌─────────────┐
@@ -136,7 +145,7 @@ Below is a high level view of a CQRS, event-sourced web application built using 
 │       Event      │┌────────────┴┐               ┌ ─ ─ ─ ─ ─ ─ ┐
 │         └───────▶││  * Reactor  │                  External
 │                  └┤             │───Trigger ───▶│   System    │
-│                   └─────────────┘  Behaviour     ─ ─ ─ ─ ─ ─ ─
+│                   └─────────────┘  Behavior      ─ ─ ─ ─ ─ ─ ─
 │                          │
 │                          │
 └────────Emit Event────────┘
@@ -153,14 +162,15 @@ Events are targeted at an aggregate via an `aggregate_id` and have the following
 module EventSourcery
   class Event
     attr_reader \
-      :id,             # Sequence number
+      :id,             # Position in the event store (an integer sequence number)
       :uuid,           # Unique ID
-      :aggregate_id,   # ID of aggregate the event pertains to
-      :type,           # type of the event
-      :body,           # the payload (a hash)
-      :version,        # Version of the aggregate
-      :created_at,     # Created at date
-      :correlation_id  # Correlation ID for tracing purposes
+      :aggregate_id,   # ID of the aggregate the event pertains to
+      :type,           # Type of the event (a string)
+      :body,           # The payload (a hash)
+      :version,        # Version of the aggregate after this event
+      :created_at,     # Time the event was created; the store sets it if not given
+      :correlation_id, # ID that ties together the events of one transaction or chain
+      :causation_id    # UUID of the event that caused this event
 
     # ...
   end
@@ -181,7 +191,8 @@ TodoAdded = Class.new(EventSourcery::Event)
 #   @body={"title"=>"My task"},
 #   @version=1,
 #   @created_at=2017-06-14 11:50:32 UTC,
-#   @correlation_id="b4d1e31d-9d1b-4ea1-a685-57936ce65a80">
+#   @correlation_id="b4d1e31d-9d1b-4ea1-a685-57936ce65a80",
+#   @causation_id=nil>
 ```
 
 ### The Event Store
@@ -190,21 +201,17 @@ The event store is a persistent store of events.
 
 EventSourcery currently supports a Postgres-based event store via the [event_sourcery-postgres gem](https://github.com/envato/event_sourcery-postgres).
 
-For more information about the `EventStore` API refer to [the postgres event store](https://github.com/envato/event_sourcery-postgres/blob/HEAD/lib/event_sourcery/postgres/event_store.rb) or the [in memory event store in this repo](lib/event_sourcery/memory/event_store.rb)
+For more information about the `EventStore` API, refer to [the Postgres event store](https://github.com/envato/event_sourcery-postgres/blob/HEAD/lib/event_sourcery/postgres/event_store.rb) or the [in-memory event store in this repo](lib/event_sourcery/memory/event_store.rb). The in-memory store is not persisted, and is meant for tests.
 
 #### Storing Events
 
-Naturally, it provides the ability to store events. The event store is append-only and immutable. The events in the store form a time-ordered sequence which can be viewed as a stream of events.
+The event store is append-only: events, once stored, never change. The events in the store form a time-ordered sequence, which can be viewed as a stream of events. When used to store events, the event store can be thought of as an event sink.
 
-`EventStore` clients can optionally provide an expected version of event when saving to the store. This provides a mechanism for `EventStore` clients to effectively serialise the processing they perform against an instance of an aggregate.
-
-When used in this fashion the event store can be thought of as an event sink.
+When saving events, `EventStore` clients can optionally provide the version they expect the aggregate to be at. If another client has saved events for that aggregate in the meantime, the store raises `EventSourcery::ConcurrencyError`. This optimistic concurrency check stops two clients from changing the same aggregate at the same time.
 
 #### Reading Events
 
-The `EventStore` also allows clients to read events. Clients can poll the store for events of specific types after a specific event ID. They can also subscribe to the event store to be notified when new events are added to the event store that match the above criteria.
-
-When used in this fashion the event store can be thought of as an event source.
+The `EventStore` also allows clients to read events. Clients can poll the store for events of specific types, starting from a given event ID. They can also subscribe to the event store to be notified when new events that match those criteria are added. When used to read events, the event store can be thought of as an event source.
 
 ### Aggregates and Command Handling
 
@@ -244,13 +251,13 @@ A typical EventSourcery application will have multiple projectors and reactors r
 
 Event Stream Processors (ESPs) subscribe to an event store. They read events from the event store and take some action.
 
-When newly created, an ESP will process the event stream from the beginning. When catching up like this an ESP can process events in batches (currently set to 1,000 events). This allows them to optimise processing as desired.
+When newly created, an ESP processes the event stream from the beginning. The subscription reads events in batches (1,000 events by default, set with `config.subscription_batch_size`), so an ESP that is catching up can optimize how it processes each batch.
 
-ESPs track the position in the event stream that they've processed in a way that suits them. This allows for them to optimise transaction handling in the case where they are catching up for example.
+Each ESP records how far through the event stream it has processed, using a tracker that suits it. For example, an ESP that is catching up can record its position once per database transaction instead of once per event.
 
 #### Projectors
 
-A Projector is an EventStreamProcessor that listens for events and projects data into a projection. These projections are generally consumed on the read side of the CQRS world.
+A Projector is an Event Stream Processor that listens for events and projects data into a projection. These projections are generally consumed on the read side of the CQRS world.
 
 Projectors tend to be built for specific read-side needs and are generally specific to a single read case.
 
@@ -258,21 +265,21 @@ Modifying a projection is achieved by creating a new projector.
 
 #### Reactors
 
-A Reactor is an EventStreamProcessor that listens to events and emits events back into the store and/or trigger side effects in the world.
+A Reactor is an Event Stream Processor that listens for events, and emits events back into the store or triggers side effects in the world, or both.
 
 They typically record any external side effects they've triggered as events in the store.
 
-Reactors can be used to build [process managers or sagas](https://msdn.microsoft.com/en-us/library/jj591569.aspx).
+Reactors can be used to build [process managers or sagas](https://learn.microsoft.com/en-us/previous-versions/msp-n-p/jj591569(v=pandp.10)).
 
 #### Running Multiple ESPs
 
 An EventSourcery application will typically have multiple ESPs running. EventSourcery provides a class called [ESPRunner](lib/event_sourcery/event_processing/esp_runner.rb) which can be used to run ESPs. It runs each ESP in a forked child process so each ESP can process the event store independently. You can find an example in [event_sourcery_todo_app](https://github.com/envato/event_sourcery_todo_app/blob/HEAD/Rakefile).
 
-Note that you may instead choose to run each ESP in their own process directly. The coordination of this is not currently provided by EventSourcery.
+Note that you may instead choose to run each ESP in its own process directly. The coordination of this is not currently provided by EventSourcery.
 
 ### Typical Flow of State in an EventSourcery Application
 
-Below we see the typical flow of state in an EventSourcery application (arrows indicate data flow). Note that steps 1 and 2 are not synchronous. This means EventSourcery applications need to embrace [eventual consistency](https://en.wikipedia.org/wiki/Eventual_consistency).
+Below we see the typical flow of state in an EventSourcery application (arrows indicate data flow). Note that step 2 happens some time after step 1, not as part of it. This means EventSourcery applications need to embrace [eventual consistency](https://en.wikipedia.org/wiki/Eventual_consistency).
 
 ```
 
@@ -310,7 +317,7 @@ state from  Event             │               │                       G. Rea
 
 #### 1. Handling a Command
 
-A command comes into the application and is routed to a command handler. The command handler initialises an aggregate and loads up its state from events in the store. The command handler then defers to the aggregate to handle the command. It then stores any new events raised by the aggregate into the event store.
+A command comes into the application and is routed to a command handler. The command handler initializes an aggregate and loads up its state from events in the store. The command handler then defers to the aggregate to handle the command. It then stores any new events the aggregate applied into the event store.
 
 ```ruby
 class AddTodoCommandHandler
@@ -325,10 +332,10 @@ class AddTodoCommandHandler
     aggregate = repository.load(TodoAggregate, id)
 
     # Defer to the aggregate to execute the add command.
-    # This may raise new events in the aggregate which we'll need to save.
+    # This may apply new events to the aggregate, which we'll need to save.
     aggregate.add(title, description)
 
-    # Save any newly raised events back into the event store
+    # Save any newly applied events back into the event store
     repository.save(aggregate)
   end
 end
@@ -338,9 +345,11 @@ end
 
 You can think of projections as read-only models. They are created and updated by projectors and show different views over the events that are the source of truth for our application state. Projections are typically stored as database tables.
 
-Projecting is process of converting (or collecting) a stream of events into these database tables. You can think of this process as a fold over a sequence of events.
+Projecting is the process of converting (or collecting) a stream of events into these database tables. You can think of this process as a fold over a sequence of events.
 
-A projector is a process that listens for new events in the event store. When it sees a new event it cares about it updates its projection.
+A projector is a process that listens for new events in the event store. When it sees a new event it cares about, it updates its projection.
+
+The example below uses the Postgres projector from [event_sourcery-postgres](https://github.com/envato/event_sourcery-postgres). This gem provides `EventSourcery::Memory::Projector`, an in-memory projector for tests.
 
 ```ruby
 class OutstandingTodosProjector
@@ -364,7 +373,7 @@ class OutstandingTodosProjector
     )
   end
 
-  # Handle TodoCompleted events by removing the todo from our projection.
+  # Handle TodoCompleted and TodoAbandoned events by removing the todo from our projection.
   project TodoCompleted, TodoAbandoned do |event|
     table.where(todo_id: event.aggregate_id).delete
   end

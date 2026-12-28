@@ -2,9 +2,26 @@
 
 module EventSourcery
   module EventProcessing
-    # NOTE: databases should be disconnected before running this
-    # EventSourcery.config.postgres.event_store_database.disconnect
+    # Runs each event stream processor in its own forked child process, and
+    # shuts them all down when the parent process receives `TERM` or `INT`.
+    #
+    # Disconnect any database connections before calling {#start!}, so that
+    # child processes don't share them.
     class ESPRunner
+      # @param event_processors [Array<EventStreamProcessor>] the processors to
+      #   run
+      # @param event_source [EventStore::EventSource] the event source the
+      #   processors subscribe to
+      # @param max_seconds_for_processes_to_terminate [Numeric] how long to wait
+      #   after sending `TERM` before sending `KILL` to the remaining processes
+      # @param shutdown_requested [Boolean] Optional. Start in the shut-down
+      #   state.
+      # @param after_fork [Proc] Optional. Called with each processor in its
+      #   child process, before it starts.
+      # @param after_subprocess_termination [Proc] Optional. Called with the
+      #   `processor:`, `runner:` and `exit_status:` of each child process that
+      #   ends.
+      # @param logger [Logger] the logger to write to
       def initialize(event_processors:,
                      event_source:,
                      max_seconds_for_processes_to_terminate: 30,
@@ -23,7 +40,11 @@ module EventSourcery
         @logger = logger
       end
 
-      # Start each Event Stream Processor in a new child process.
+      # Starts each event stream processor in a new child process, waits for a
+      # shutdown request, then stops the child processes.
+      #
+      # This blocks until every child process has ended, then exits the current
+      # process: successfully only if every child process exited successfully.
       def start!
         with_logging do
           start_processes
@@ -39,6 +60,10 @@ module EventSourcery
         exit_indicating_status_of_processes
       end
 
+      # Starts the given event stream processor in a new child process. Use it
+      # from `after_subprocess_termination` to restart a processor.
+      #
+      # @param event_processor [EventStreamProcessor] the processor to start
       def start_processor(event_processor)
         process = ESPProcess.new(
           event_processor: event_processor,
@@ -49,10 +74,13 @@ module EventSourcery
         @pids[pid] = event_processor
       end
 
+      # Requests a shutdown. {#start!} notices within a second and stops the
+      # child processes.
       def shutdown
         @shutdown_requested = true
       end
 
+      # @return [Boolean] whether a shutdown has been requested
       def shutdown_requested?
         @shutdown_requested
       end
@@ -64,7 +92,7 @@ module EventSourcery
       def with_logging
         logger.info('ESPRunner: Forking processes')
         yield
-        logger.info('ESPRunner: Processes shutdown')
+        logger.info('ESPRunner: Processes shut down')
       end
 
       def start_processes

@@ -36,7 +36,7 @@ RSpec.describe EventSourcery::EventProcessing::ErrorHandlers::ErrorHandler do
       it 'logs the error with the processor name and backtrace' do
         error_handler.send(:report_error, error)
         expect(logger).to have_received(:error)
-          .with("Processor my_processor died with boom.\nline1\nline2")
+          .with("Processor my_processor failed with boom.\nline1\nline2")
       end
 
       it 'calls the configured error callback with the error and processor name' do

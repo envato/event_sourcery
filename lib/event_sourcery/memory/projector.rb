@@ -2,7 +2,9 @@
 
 module EventSourcery
   module Memory
-    # Provides projection functionality for in-memory event processing.
+    # Turns a class into an in-memory projector: an event stream processor that
+    # registers its handlers with `project`, and uses
+    # {Memory::Config#event_tracker} unless given another tracker.
     module Projector
       def self.included(base)
         base.include(EventSourcery::EventProcessing::EventStreamProcessor)
@@ -17,11 +19,14 @@ module EventSourcery
 
       # Instance methods for in-memory projectors.
       module InstanceMethods
+        # @param tracker [Tracker] Optional. Defaults to
+        #   {Memory::Config#event_tracker}.
         def initialize(tracker: EventSourcery::Memory.config.event_tracker)
           @tracker = tracker
         end
 
-        # Projects the given event by running the handlers registered for its type.
+        # Projects the given event by running the handlers registered for its
+        # type.
         #
         # @param event [Event] the event to project
         # @raise [EventProcessingError] if a handler raises

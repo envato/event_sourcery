@@ -7,9 +7,3 @@ echo "--- Bundling"
 echo
 
 bundle install
-
-echo
-echo "--- Preparing databases"
-echo
-
-createdb event_sourcery_test

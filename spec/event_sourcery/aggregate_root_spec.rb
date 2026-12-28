@@ -45,7 +45,7 @@ RSpec.describe EventSourcery::AggregateRoot do
   context 'with no initial events' do
     let(:events) { [] }
 
-    it 'initialises at version 0' do
+    it 'initializes at version 0' do
       expect(aggregate.version).to eq 0
     end
   end

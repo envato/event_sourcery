@@ -68,7 +68,7 @@ RSpec.describe EventSourcery::EventProcessing::ErrorHandlers::ExponentialBackoff
         expect(logger)
           .to have_received(:error)
           .thrice
-          .with("Processor #{processor_name} died with OriginalError.\nback\ntrace")
+          .with("Processor #{processor_name} failed with OriginalError.\nback\ntrace")
       end
 
       it 'logs the retry' do

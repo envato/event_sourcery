@@ -2,7 +2,12 @@
 
 module EventSourcery
   module EventProcessing
-    # Module for processing streams of events with customisable handlers.
+    # Turns a class into an event stream processor: it subscribes to an event
+    # source, runs the handlers registered with {ClassMethods#process} for each
+    # event, and records its position with a tracker.
+    #
+    # Including it registers the class in
+    # {EventSourcery.event_stream_processor_registry}.
     module EventStreamProcessor
       def self.included(base)
         base.extend(ClassMethods)
@@ -17,6 +22,8 @@ module EventSourcery
 
       # Instance methods for event stream processors.
       module InstanceMethods
+        # @param tracker [#setup, #processed_event, #last_processed_event_id]
+        #   records how far through the event stream the processor has got
         def initialize(tracker:)
           @tracker = tracker
         end
@@ -24,11 +31,12 @@ module EventSourcery
 
       # Handles the processing of individual events with error handling.
       module ProcessHandler
-        # Handler that processes the given event.
-        #
-        # @raise [EventProcessingError] error raised due to processing issues
+        # Runs the handlers registered for the event's type, then the catch-all
+        # handler, if any.
         #
         # @param event [Event] the event to process
+        # @raise [EventProcessingError] if a handler raises; the handler's error
+        #   is its `cause`
         def process(event)
           @_event = event
           handlers = (self.class.event_handlers[event.type] + [self.class.all_event_handler]).compact
@@ -43,24 +51,35 @@ module EventSourcery
 
       # Class methods for configuring event stream processors.
       module ClassMethods
-        # @attr_reader processes_event_types [Array] Process Event Types
-        # @attr_reader event_handlers [Hash] Hash of handler blocks keyed by event
-        # @attr_reader all_event_handler [Proc] An event handler
-        attr_reader :processes_event_types, :event_handlers, :all_event_handler
+        # @return [Array<String>, nil] the event types with a handler, or `nil`
+        #   if no handler names an event type
+        attr_reader :processes_event_types
 
-        # Can this class process this event type.
+        # @return [Hash{String => Array<Proc>}] the handlers registered for each
+        #   event type
+        attr_reader :event_handlers
+
+        # @return [Proc, nil] the catch-all handler, which runs for every event
+        attr_reader :all_event_handler
+
+        # Whether this processor has a handler for the given event type.
         #
-        # @param event_type the event type to check
+        # A catch-all handler doesn't count: a processor that has only a
+        # catch-all handler returns `nil`.
         #
-        # @return [True, False]
+        # @param event_type [#to_s] the event type to check
+        # @return [Boolean, nil]
         def processes?(event_type)
           processes_event_types&.include?(event_type.to_s)
         end
 
-        # Set the name of the processor.
-        # Returns the class name if no name is given.
+        # Sets the processor's name when given one; otherwise returns it.
         #
-        # @param name [String] the name of the processor to set
+        # The name identifies the processor to its tracker and in logs. It
+        # defaults to the class name.
+        #
+        # @param name [String, Symbol] Optional. The name to set.
+        # @return [String, Symbol] the processor's name
         def processor_name(name = nil)
           if name
             @processor_name = name
@@ -69,16 +88,19 @@ module EventSourcery
           end
         end
 
-        # Process the events for the given event types with the given block.
+        # Registers a block that processes events of the given classes.
         #
-        # @raise [MultipleCatchAllHandlersDefined] error raised when attempting to define multiple catch all handlers.
+        # With no event classes, the block is a catch-all handler that runs for
+        # every event. The block runs in the context of the processor instance.
         #
-        # @param event_classes the event type classes to process
-        # @param block the code block used to process
+        # @param event_classes [Array<Class>] the event classes to process
+        # @yieldparam event [Event] the event being processed
+        # @raise [MultipleCatchAllHandlersDefined] if a catch-all handler is
+        #   already registered
         def process(*event_classes, &block)
           if event_classes.empty?
             if @all_event_handler
-              raise MultipleCatchAllHandlersDefined, 'Attemping to define multiple catch all event handlers.'
+              raise MultipleCatchAllHandlersDefined, 'Attempting to define multiple catch-all event handlers.'
             end
 
             @all_event_handler = block
@@ -92,42 +114,51 @@ module EventSourcery
         end
       end
 
-      # Calls processes_event_types method on the instance class
+      # @return [Array<String>, nil] the event types this processor has a
+      #   handler for
+      # @see ClassMethods#processes_event_types
       def processes_event_types
         self.class.processes_event_types
       end
 
-      # Set up the event tracker
+      # Sets up the tracker to record this processor's position.
       def setup
         tracker.setup(processor_name)
       end
 
-      # Reset the event tracker
+      # Resets this processor's position, so it processes the event stream again
+      # from the beginning.
       def reset
         tracker.reset_last_processed_event_id(processor_name)
       end
 
-      # Return the last processed event id
-      #
-      # @return [Int] the id of the last processed event
+      # @return [Integer] the ID of the last event this processor processed, or
+      #   0 if none
       def last_processed_event_id
         tracker.last_processed_event_id(processor_name)
       end
 
-      # Calls processor_name method on the instance class
+      # @return [String, Symbol] this processor's name
+      # @see ClassMethods#processor_name
       def processor_name
         self.class.processor_name
       end
 
-      # Calls processes? method on the instance class
+      # @return [Boolean, nil] whether this processor has a handler for the
+      #   given event type
+      # @see ClassMethods#processes?
       def processes?(event_type)
         self.class.processes?(event_type)
       end
 
-      # Subscribe to the given event source.
+      # Processes events from the given event source, starting after the last
+      # processed event, until the subscription master requests a shutdown.
       #
-      # @param event_source the event source to subscribe to
-      # @param subscription_master [SignalHandlingSubscriptionMaster]
+      # @param event_source [EventStore::EventSource] the event source to
+      #   subscribe to
+      # @param subscription_master [#shutdown_if_requested] stops the
+      #   subscription when a shutdown is requested. Defaults to a
+      #   {EventStore::SignalHandlingSubscriptionMaster}.
       def subscribe_to(event_source, subscription_master: EventStore::SignalHandlingSubscriptionMaster.new)
         setup
         event_source.subscribe(from_id: last_processed_event_id + 1,
@@ -137,7 +168,7 @@ module EventSourcery
         end
       end
 
-      # @attr_writer tracker the tracker for the class
+      # @return [Object] the tracker that records this processor's position
       attr_accessor :tracker
 
       private

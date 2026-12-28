@@ -2,12 +2,17 @@
 
 module EventSourcery
   module EventStore
-    # Builds event objects from serialised event data.
+    # Builds an event from stored event data: finds the event class for the
+    # stored type, creates the event, and upcasts it with {Event.upcast}.
     class EventBuilder
+      # @param event_type_serializer [#deserialize] finds the event class for a
+      #   type string
       def initialize(event_type_serializer:)
         @event_type_serializer = event_type_serializer
       end
 
+      # @param event_data [Hash] the event's attributes, including `type`
+      # @return [Event] the event, after upcasting
       def build(**event_data)
         type = event_data.fetch(:type)
         klass = event_type_serializer.deserialize(type)

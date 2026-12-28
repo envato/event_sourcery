@@ -2,8 +2,10 @@
 
 module EventSourcery
   module EventStore
-    # Delegates event retrieval operations to the underlying event store.
+    # The read side of an event store: exposes only its methods for reading and
+    # subscribing to events.
     class EventSource
+      # @param event_store [Object] the event store to read from
       def initialize(event_store)
         @event_store = event_store
       end

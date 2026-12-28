@@ -4,8 +4,9 @@ require 'forwardable'
 
 module EventSourcery
   module EventStore
-    # Delegates event storage operations to the underlying event store.
+    # The write side of an event store: exposes only its `sink` method.
     class EventSink
+      # @param event_store [#sink] the event store to write to
       def initialize(event_store)
         @event_store = event_store
       end

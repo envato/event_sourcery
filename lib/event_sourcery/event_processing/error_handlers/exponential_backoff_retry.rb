@@ -3,27 +3,36 @@
 module EventSourcery
   module EventProcessing
     module ErrorHandlers
-      # Error handler that retries with exponentially increasing delays.
+      # Error handler that reports each error and retries, forever, waiting
+      # longer each time the same event fails again.
+      #
+      # The wait starts at one second and doubles each time the same event
+      # fails, up to 64 seconds. It goes back to one second when a different
+      # event fails, or when an error isn't tied to an event.
       class ExponentialBackoffRetry
         include EventSourcery::EventProcessing::ErrorHandlers::ErrorHandler
 
-        # The starting value for the retry interval used with {with_error_handling}.
+        # The seconds {#with_error_handling} waits before the first retry.
         #
         # @api private
         DEFAULT_RETRY_INTERVAL = 1
 
-        # The maximum retry interval value to be used with {with_error_handling}.
+        # The most seconds {#with_error_handling} waits before a retry.
         #
         # @api private
         MAX_RETRY_INTERVAL = 64
 
+        # @param processor_name [String] the name of the processor, used when
+        #   reporting errors
         def initialize(processor_name:)
           @processor_name = processor_name
           @retry_interval = DEFAULT_RETRY_INTERVAL
           @error_event_uuid = nil
         end
 
-        # Will yield the block and attempt to retry in an exponential backoff.
+        # Runs the block. If it raises a `StandardError`, reports the error to
+        # the log and {Config#on_event_processor_error}, waits, and runs the
+        # block again.
         def with_error_handling
           yield
         rescue StandardError => e

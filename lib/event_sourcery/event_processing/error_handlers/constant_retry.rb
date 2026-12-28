@@ -3,21 +3,28 @@
 module EventSourcery
   module EventProcessing
     module ErrorHandlers
-      # Strategies for error handling.
+      # Error handler that reports each error, waits one second and retries,
+      # forever.
+      #
+      # This is the default error handler.
       class ConstantRetry
         include EventSourcery::EventProcessing::ErrorHandlers::ErrorHandler
 
-        # The retry interval used with {with_error_handling}.
+        # The seconds {#with_error_handling} waits before each retry.
         #
         # @api private
         DEFAULT_RETRY_INTERVAL = 1
 
+        # @param processor_name [String] the name of the processor, used when
+        #   reporting errors
         def initialize(processor_name:)
           @processor_name = processor_name
           @retry_interval = DEFAULT_RETRY_INTERVAL
         end
 
-        # Will yield the block and attempt to retry after a defined retry interval {DEFAULT_RETRY_INTERVAL}.
+        # Runs the block. If it raises a `StandardError`, reports the error to
+        # the log and {Config#on_event_processor_error}, waits one second and
+        # runs the block again.
         def with_error_handling
           yield
         rescue StandardError => e

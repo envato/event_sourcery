@@ -5,42 +5,54 @@ require 'logger'
 module EventSourcery
   # Configuration settings for EventSourcery.
   class Config
-    # The default Proc to be run when an aggregate loads an event type that
-    # it doesn't know how to handle.
-    # What's specified here can be overridden when instantiating an aggregate
-    # instance. {AggregateRoot#initialize}
+    # The default Proc an aggregate calls, with the event and the aggregate,
+    # when it loads or applies an event it has no handler for.
     #
-    # If no custom Proc is set, by default the behaviour is to raise {AggregateRoot::UnknownEventError}
+    # An aggregate can override it with the `on_unknown_event:` argument of
+    # {AggregateRoot#initialize}. By default it raises
+    # {AggregateRoot::UnknownEventError}.
     #
-    # @return Proc
+    # @return [Proc]
     attr_accessor :on_unknown_event
 
-    # A Proc to be executed on an event processor error.
-    # App specific custom logic can be provided.
-    # i.e. report to an error reporting service like Rollbar.
+    # A Proc called with the exception and the processor name each time an event
+    # stream processor's error handler catches an error.
     #
-    # @return Proc
+    # Use it to report errors, e.g. to an error reporting service like Rollbar.
+    # By default it does nothing.
+    #
+    # @return [Proc]
     attr_accessor :on_event_processor_error
 
-    # A Proc to be executed on an event processor critical error.
-    # App defined behaviour can be provided. This will be called
-    # if an exception causes an event processor to die.
-    # i.e. report to an error reporting service like Rollbar.
+    # A Proc called with the exception and the processor name when an unhandled
+    # exception ends an event stream processor's process.
     #
-    # @return Proc
+    # Use it to report errors, e.g. to an error reporting service like Rollbar.
+    # By default it does nothing.
+    #
+    # @return [Proc]
     attr_accessor :on_event_processor_critical_error
 
-    # @return EventStore::EventTypeSerializers::Underscored
+    # Converts between event classes and the type strings stored with events.
+    # Defaults to {EventStore::EventTypeSerializers::Underscored}.
+    #
+    # @return [#serialize, #deserialize]
     attr_accessor :event_type_serializer
 
-    # @return EventProcessing::ErrorHandlers::ConstantRetry
+    # The error handler class each event stream processor uses to handle errors.
+    # Defaults to {EventProcessing::ErrorHandlers::ConstantRetry}.
+    #
+    # @return [Class]
     attr_accessor :error_handler_class
 
     attr_writer :logger,
                 :event_body_serializer,
                 :event_builder
 
-    # @return Integer
+    # The most events a subscription reads from the event store at a time.
+    # Defaults to 1000.
+    #
+    # @return [Integer]
     attr_accessor :subscription_batch_size
 
     # @api private
@@ -49,10 +61,10 @@ module EventSourcery
         raise AggregateRoot::UnknownEventError, "#{event.type} is unknown to #{aggregate.class.name}"
       }
       @on_event_processor_error = proc { |exception, processor_name|
-        # app specific custom logic ie. report to an error reporting service like Rollbar.
+        # Does nothing by default.
       }
       @on_event_processor_critical_error = proc { |exception, processor_name|
-        # app specific custom logic ie. report to an error reporting service like Rollbar.
+        # Does nothing by default.
       }
       @event_builder = nil
       @event_type_serializer = EventStore::EventTypeSerializers::Underscored.new
@@ -60,24 +72,31 @@ module EventSourcery
       @subscription_batch_size = 1000
     end
 
-    # Logger instance used by EventSourcery.
-    # By default EventSourcery will log to STDOUT with a log level of Logger::INFO
+    # The logger EventSourcery writes to. By default EventSourcery logs to
+    # STDOUT at level `Logger::INFO`.
+    #
+    # @return [Logger]
     def logger
       @logger ||= ::Logger.new($stdout).tap do |logger|
         logger.level = Logger::INFO
       end
     end
 
-    # The event builder used by an event store to build event instances.
-    # By default {EventStore::EventBuilder} will be used.
-    # Provide a custom builder here to change how an event is built.
+    # The event builder an event store uses to build event instances. By default
+    # it is an {EventStore::EventBuilder}. Provide a custom builder here to
+    # change how an event is built.
+    #
+    # @return [#build]
     def event_builder
       @event_builder || EventStore::EventBuilder.new(event_type_serializer: @event_type_serializer)
     end
 
-    # The event body serializer used by the default event builder
-    # ({EventStore::EventBuilder}). By default {EventBodySerializer} will be used.
-    # Provide a custom serializer here to change how the event body is serialized.
+    # The serializer that converts an event's body when the event is created. By
+    # default it is an {EventBodySerializer} that stringifies hash keys and
+    # converts times to ISO 8601 strings, inside nested hashes and arrays too.
+    # Add serializers for other types with {EventBodySerializer#add}.
+    #
+    # @return [EventBodySerializer]
     def event_body_serializer
       @event_body_serializer ||=
         EventBodySerializer

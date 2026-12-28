@@ -2,44 +2,46 @@
 
 module EventSourcery
   module EventProcessing
-    # Registry for managing event stream processor classes.
+    # Keeps every event stream processor class, so they can be found by name or
+    # by kind.
+    #
+    # Classes register themselves when they include {EventStreamProcessor}.
     class EventStreamProcessorRegistry
+      # Creates an empty registry.
       def initialize
         @processors = []
       end
 
-      # Register the class of the Event Stream Processor.
+      # Registers an event stream processor class.
       #
       # @param klass [Class] the class to register
       def register(klass)
         @processors << klass
       end
 
-      # Find a registered processor by its name.
+      # Finds a registered processor class by its name.
       #
-      # @param processor_name [String] name of the processor you're looking for
-      #
-      # @return [ESProcess, nil] the found processor object or nil
+      # @param processor_name [String, Symbol] the name of the processor
+      # @return [Class, nil] the processor class, or `nil` if none has that name
       def find(processor_name)
         @processors.find do |processor|
           processor.processor_name == processor_name
         end
       end
 
-      # Find a registered processor by its type.
+      # Finds the registered processor classes that include the given module.
       #
-      # @param constant [String] name of the constant the processor has included
-      #
-      # @return [ESProcess, nil] the found processor object or nil
+      # @param constant [Module] the module to look for, such as a projector or
+      #   reactor module
+      # @return [Array<Class>] the matching processor classes; empty if none
+      #   match
       def by_type(constant)
         @processors.select do |processor|
           processor.included_modules.include?(constant)
         end
       end
 
-      # Returns an array of all the registered processors.
-      #
-      # @return [Array] of all the processors that are registered
+      # @return [Array<Class>] every registered processor class
       def all
         @processors
       end

@@ -36,7 +36,7 @@ require 'event_sourcery/memory/projector'
 
 # Event sourcing framework for Ruby applications.
 module EventSourcery
-  # Configure EventSourcery
+  # Configures EventSourcery by yielding its {Config} to the block.
   #
   # @example
   #   EventSourcery.configure do |config|
@@ -44,36 +44,42 @@ module EventSourcery
   #     # One might set up an error reporting service like Rollbar here.
   #     config.on_event_processor_error = proc { |exception, processor_name| … }
   #
-  #     # Enable Event Sourcery logging.
+  #     # Enable EventSourcery logging.
   #     config.logger = Logger.new('logs/my_event_sourcery_app.log')
   #
-  #     # Customize how event body attributes are serialized
+  #     # Customize how event body attributes are serialized.
   #     config.event_body_serializer
   #       .add(BigDecimal) { |decimal| decimal.to_s('F') }
   #
-  #     # Config how you want to handle event processing errors
+  #     # Choose how event stream processors handle errors.
   #     config.error_handler_class = EventSourcery::EventProcessing::ErrorHandlers::ExponentialBackoffRetry
   #   end
   #
+  # @yieldparam config [Config] the global configuration
   # @see Config
   def self.configure
     yield config
   end
 
+  # The global EventSourcery configuration, created with defaults on first use.
+  #
+  # @return [Config]
   def self.config
     @config ||= Config.new
   end
 
-  # Logger object used by EventSourcery. Set via `configure`.
+  # The logger EventSourcery writes to. Set it with {configure}.
   #
-  # @see Config.logger
+  # @return [Logger]
+  # @see Config#logger
   def self.logger
     config.logger
   end
 
-  # Registry of all Event Stream Processors
+  # The registry of every class that includes
+  # {EventProcessing::EventStreamProcessor}.
   #
-  # @return EventProcessing::EventStreamProcessorRegistry
+  # @return [EventProcessing::EventStreamProcessorRegistry]
   def self.event_stream_processor_registry
     @event_stream_processor_registry ||= EventProcessing::EventStreamProcessorRegistry.new
   end

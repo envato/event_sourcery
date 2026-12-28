@@ -11,7 +11,7 @@ RSpec.shared_examples 'an event store' do
   let(:aggregate_id) { SecureRandom.uuid }
 
   describe '#sink' do
-    it 'assigns auto incrementing event IDs' do
+    it 'assigns auto-incrementing event IDs' do
       event_store.sink(ItemAdded.new(aggregate_id: SecureRandom.uuid))
       event_store.sink(ItemAdded.new(aggregate_id: SecureRandom.uuid))
       event_store.sink(ItemAdded.new(aggregate_id: SecureRandom.uuid))
@@ -20,7 +20,7 @@ RSpec.shared_examples 'an event store' do
       expect(events.map(&:id)).to eq [1, 2, 3]
     end
 
-    it 'assigns UUIDs' do
+    it 'keeps the given UUID' do
       uuid = SecureRandom.uuid
       event_store.sink(ItemAdded.new(aggregate_id: SecureRandom.uuid, uuid: uuid))
       event = event_store.get_next_from(1).first
@@ -63,10 +63,11 @@ RSpec.shared_examples 'an event store' do
       expect(events.map(&:version)).to eq [1, 2, 3]
     end
 
-    it 'sets the correct aggregates version' do
+    it 'continues the aggregate version across saves' do
       event_store.sink([ItemAdded.new(aggregate_id: aggregate_id, body: { e: 1 }),
                         ItemAdded.new(aggregate_id: aggregate_id, body: { e: 2 })])
-      # this will throw a unique constrain error if the aggregate version was not set correctly ^
+      # a store with a unique version constraint raises here if the versions
+      # above were wrong
       event_store.sink([ItemAdded.new(aggregate_id: aggregate_id, body: { e: 1 }),
                         ItemAdded.new(aggregate_id: aggregate_id, body: { e: 2 })])
       events = event_store.get_next_from(1)
@@ -273,7 +274,7 @@ RSpec.shared_examples 'an event store' do
   context 'optimistic concurrency control' do
     context "when the aggregate doesn't exist" do
       context 'and the expected version is correct - 0' do
-        it 'saves the event with and sets the aggregate version to version 1' do
+        it 'saves the event and sets the aggregate version to 1' do
           save_event(expected_version: 0)
           expect(last_event.version).to eq 1
         end
@@ -287,7 +288,7 @@ RSpec.shared_examples 'an event store' do
       end
 
       context 'with no expected version' do
-        it 'saves the event with and sets the aggregate version to version 1' do
+        it 'saves the event and sets the aggregate version to 1' do
           save_event
           expect(last_event.version).to eq 1
         end
@@ -307,7 +308,7 @@ RSpec.shared_examples 'an event store' do
       end
 
       context 'with a correct expected version - 1' do
-        it 'saves the event with and sets the aggregate version to version 2' do
+        it 'saves the event and sets the aggregate version to 2' do
           save_event
           expect(last_event.version).to eq 2
         end

@@ -3,15 +3,18 @@
 module EventSourcery
   module EventStore
     module EventTypeSerializers
-      # Stores event types by the underscored version of the class name and
-      # falls back to the generic Event class if the constant is not found
+      # Stores event types as the underscored class name (`ItemAdded` becomes
+      # `"item_added"`), and falls back to the generic {Event} class if the
+      # constant is not found. This is the default event type serializer.
       #
-      # Replace inflector with ActiveSupport like this:
-      # EventSourcery::EventStore::EventTypeSerializers::Underscored.inflector = ActiveSupport::Inflector
+      # To use ActiveSupport's inflections instead of the built-in ones:
+      #
+      #   EventSourcery::EventStore::EventTypeSerializers::Underscored.inflector =
+      #     ActiveSupport::Inflector
       class Underscored
-        # Provides string inflection methods for converting between formats.
+        # Converts between CamelCase class names and underscored type strings.
         class Inflector
-          # Inflection methods are taken from active support 3.2
+          # Inflection methods are taken from ActiveSupport 3.2
           # https://github.com/rails/rails/blob/3-2-stable/activesupport/lib/active_support/inflector/methods.rb
           def underscore(camel_cased_word)
             word = camel_cased_word.to_s.dup
@@ -48,14 +51,19 @@ module EventSourcery
         end
 
         class << self
+          # @return [#underscore, #camelize] the inflector used to convert names
           attr_accessor :inflector
         end
         @inflector = Inflector.new
 
+        # @param event_class [Class]
+        # @return [String] the underscored class name
         def serialize(event_class)
           underscore_class_name(event_class.name)
         end
 
+        # @param event_type [String]
+        # @return [Class] the event class, or {Event} if there is none
         def deserialize(event_type)
           Object.const_get(self.class.inflector.camelize(event_type))
         rescue NameError

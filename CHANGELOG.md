@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Correct and complete the API documentation and README: wrong parameter and return types, wrong descriptions of `AggregateRoot#version`, `processes?` and the error handlers, and missing documentation for public classes and methods.
+- Error handlers log "Processor … failed with …" instead of "died with", since the retrying handlers keep the processor running. Update any log searches or alerts that match the old text.
+- Fix the spelling of the error raised when an event stream processor defines two catch-all handlers.
+- `bin/setup` no longer creates a Postgres database, which the test suite doesn't use.
+
 [Unreleased]: https://github.com/envato/event_sourcery/compare/v1.0.5...HEAD
 
 ## [1.0.5] - 2026-12-27
